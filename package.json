@@ -1,0 +1,76 @@
+{
+  "name": "zip-manager",
+  "version": "2.0.0",
+  "description": "Claude AI 코드 ZIP을 빠르게 풀기 위한 전용 압축 관리 앱",
+  "main": "main.js",
+  "author": "Kisu",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "icons": "node generate-icons.js",
+    "prepare-build": "node scripts/prepare-build.js",
+    "build": "node scripts/prepare-build.js && electron-builder --win",
+    "build:dir": "node scripts/prepare-build.js && electron-builder --win --dir",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.10",
+    "chokidar": "^3.5.3",
+    "electron-store": "^8.1.0"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.kisu.zipmanager",
+    "productName": "ZIP Manager",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "assets/**/*",
+      "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
+      "!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}",
+      "!**/node_modules/.bin",
+      "!**/*.{o,hprof,orig,pyc,pyo,rbc,swp,csproj,sln,xproj}",
+      "!.editorconfig",
+      "!**/._*",
+      "!**/{.DS_Store,.git,.gitignore,.gitattributes}"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "zip",
+        "name": "ZIP Archive",
+        "description": "ZIP 압축 파일",
+        "icon": "assets/icon.ico",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "${productName} Setup ${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ZIP Manager",
+      "include": "installer.nsh",
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

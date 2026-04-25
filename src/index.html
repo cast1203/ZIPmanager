@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
+  <title>ZIP Manager</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="zm-app" id="app">
+
+    <!-- ═════════ 타이틀바 ═════════ -->
+    <div class="zm-titlebar">
+      <div class="zm-titlebar__left">
+        <span class="zm-titlebar__logo" id="logo-slot"></span>
+        <span class="zm-titlebar__title" id="titlebar-title">ZIP Manager</span>
+      </div>
+      <div class="zm-titlebar__ctrls">
+        <div class="zm-titlebar__btn" id="btn-minimize" title="최소화">
+          <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1" fill="none">
+            <line x1="1" y1="5" x2="9" y2="5" />
+          </svg>
+        </div>
+        <div class="zm-titlebar__btn" id="btn-maximize" title="최대화">
+          <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1" fill="none">
+            <rect x="1.5" y="1.5" width="7" height="7" />
+          </svg>
+        </div>
+        <div class="zm-titlebar__btn zm-titlebar__btn--close" id="btn-close" title="닫기">
+          <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1" fill="none">
+            <line x1="1.5" y1="1.5" x2="8.5" y2="8.5" />
+            <line x1="8.5" y1="1.5" x2="1.5" y2="8.5" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═════════ 새 ZIP 감지 배너 (숨김/보임) ═════════ -->
+    <div class="zm-banner hidden" id="banner">
+      <div class="zm-banner__icon" id="banner-icon"></div>
+      <div class="zm-banner__body">
+        <div class="zm-banner__title">
+          새 ZIP 파일 감지: <strong id="banner-filename">—</strong>
+        </div>
+        <div class="zm-banner__sub" id="banner-sub">다운로드 폴더 · 방금 전</div>
+      </div>
+      <div class="zm-banner__actions">
+        <div class="zm-banner__btn" id="banner-open">
+          <span id="banner-open-icon"></span>
+          <span>열기</span>
+        </div>
+        <div class="zm-banner__btn zm-banner__btn--primary" id="banner-quick">
+          <span id="banner-quick-icon"></span>
+          <span>빠른 해제</span>
+        </div>
+        <div class="zm-banner__close" id="banner-close"></div>
+      </div>
+    </div>
+
+    <!-- ═════════ 툴바 ═════════ -->
+    <div class="zm-toolbar">
+      <div class="zm-toolbar__group">
+        <div class="zm-btn" id="btn-open">
+          <span class="zm-btn__icon" id="ico-open"></span>
+          <span>열기</span>
+        </div>
+      </div>
+      <div class="zm-toolbar__divider"></div>
+      <div class="zm-toolbar__group">
+        <div class="zm-split">
+          <div class="zm-btn zm-split__main" id="btn-target">
+            <span class="zm-btn__icon" id="ico-target"></span>
+            <span>해제 위치</span>
+          </div>
+          <div class="zm-btn zm-split__caret" id="btn-target-caret" title="최근 해제 위치">
+            <svg width="9" height="9" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="2 3.5 5 6.5 8 3.5"/>
+            </svg>
+          </div>
+        </div>
+        <div class="zm-btn zm-btn--primary" id="btn-quick" data-disabled="true">
+          <span class="zm-btn__icon" id="ico-bolt"></span>
+          <span>빠른 해제</span>
+        </div>
+      </div>
+      <div class="zm-toolbar__spacer"></div>
+      <div class="zm-toolbar__group" style="gap: 8px">
+        <div class="zm-watch" id="watch-indicator">
+          <span class="zm-watch__dot"></span>
+          <span id="watch-label">감시중</span>
+        </div>
+        <div class="zm-btn" id="btn-settings" title="설정">
+          <span class="zm-btn__icon" id="ico-gear"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═════════ 메인 영역 ═════════ -->
+    <div class="zm-main" id="main">
+
+      <!-- ── A · 빈 화면 (드롭존) ── -->
+      <div class="zm-dropzone-wrap" id="dropzone-wrap">
+        <div class="zm-dropzone" id="dropzone">
+          <div class="zm-dropzone__icon" id="dropzone-icon"></div>
+          <div style="text-align: center">
+            <div class="zm-dropzone__title">ZIP 파일을 여기에 드래그하세요</div>
+            <div class="zm-dropzone__hint" style="margin-top: 6px">
+              또는 아래 버튼으로 파일을 선택할 수 있어요
+            </div>
+          </div>
+          <div class="zm-dropzone__actions">
+            <div class="zm-btn zm-btn--primary" id="dz-btn-select">
+              <span class="zm-btn__icon" id="dz-ico-open"></span>
+              <span>파일 선택</span>
+            </div>
+            <div class="zm-btn" style="background: var(--zm-bg-3)" id="dz-btn-target">
+              <span class="zm-btn__icon" id="dz-ico-target"></span>
+              <span>해제 위치 지정</span>
+            </div>
+          </div>
+          <div class="zm-dropzone__watchrow" id="dz-watchrow">
+            <span style="color: var(--zm-success); display: inline-flex">
+              <span style="width: 7px; height: 7px; border-radius: 999px; background: var(--zm-success); display: inline-block; box-shadow: 0 0 0 3px rgba(74,222,128,0.18)"></span>
+            </span>
+            <span id="dz-watchrow-label">다운로드 폴더 감시 중 · 새 ZIP이 도착하면 자동으로 알려드려요</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── B/D · 파일 로드됨 / 해제 진행 ── -->
+      <div class="zm-fileheader hidden" id="fileheader">
+        <div class="zm-fileheader__icon" id="fh-icon"></div>
+        <div class="zm-fileheader__info">
+          <!-- 일반 모드 -->
+          <div id="fh-normal">
+            <div class="zm-fileheader__name">
+              <span id="fh-name">—</span>
+            </div>
+            <div class="zm-fileheader__stats" id="fh-stats">
+              <!-- JS가 채움 -->
+            </div>
+          </div>
+          <!-- 해제 중 모드 -->
+          <div id="fh-extracting" class="hidden">
+            <div class="zm-fileheader__name">
+              <span id="fh-name-ex">—</span>
+              <span style="color: var(--zm-accent-hover); font-size: 12px; font-weight: 500">· 압축 해제 중</span>
+            </div>
+            <div class="zm-progress-inline" style="margin-top: 7px">
+              <div class="zm-progress-inline__meta">
+                <span><strong id="fh-progress-percent">0%</strong> · <span id="fh-progress-file">—</span></span>
+                <span id="fh-progress-count">0 / 0개</span>
+              </div>
+              <div class="zm-progress-bar">
+                <div class="zm-progress-bar__fill" id="fh-progress-bar" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="zm-fileheader__opts" id="fh-opts">
+          <label class="zm-check zm-check--on" id="fh-check">
+            <span class="zm-check__box">
+              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="5 12 10 17 19 7"></polyline>
+              </svg>
+            </span>
+            <span id="fh-check-label">최상위 폴더 무시</span>
+          </label>
+        </div>
+        <div class="zm-fileheader__close" id="fh-close" title="닫기">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </div>
+      </div>
+
+      <!-- ── 파일 트리 ── -->
+      <div class="zm-tree hidden" id="tree">
+        <div class="zm-tree__header">
+          <div>이름</div>
+          <div>크기</div>
+          <div>압축</div>
+          <div id="tree-header-4">압축률</div>
+        </div>
+        <div id="tree-body"></div>
+      </div>
+    </div>
+
+    <!-- ═════════ 상태바 ═════════ -->
+    <div class="zm-statusbar">
+      <div class="zm-statusbar__section zm-statusbar__section--status" id="status-text">준비됨</div>
+      <div style="color: var(--zm-border-1)" id="sb-sep1" class="hidden">│</div>
+      <div class="zm-statusbar__section zm-statusbar__section--clickable hidden" id="status-target" title="해제 위치 열기">
+        <span style="color: var(--zm-text-3)">해제 위치:</span>
+        <span class="zm-statusbar__path" id="status-target-path">—</span>
+      </div>
+      <div class="zm-statusbar__spacer"></div>
+      <div class="zm-statusbar__section hidden" id="status-file">
+        <span class="zm-statusbar__path" id="status-file-path"></span>
+      </div>
+    </div>
+
+    <!-- ═════════ 설정 모달 ═════════ -->
+    <div class="zm-modal-scrim hidden" id="settings-modal">
+      <div class="zm-modal">
+        <div class="zm-modal__header">
+          <div class="zm-modal__title">설정</div>
+          <div class="zm-modal__close" id="settings-close">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+            </svg>
+          </div>
+        </div>
+
+        <div class="zm-modal__tabs">
+          <div class="zm-modal__tab zm-modal__tab--active" data-tab="general">일반</div>
+          <div class="zm-modal__tab" data-tab="watch">폴더 감시</div>
+          <div class="zm-modal__tab" data-tab="tray">트레이</div>
+        </div>
+
+        <div class="zm-modal__body">
+          <!-- 일반 탭 -->
+          <div class="settings-tab" data-panel="general">
+            <div class="zm-field">
+              <div class="zm-field__row">
+                <div>
+                  <div class="zm-field__label">해제 후 폴더 열기</div>
+                  <div class="zm-field__hint">압축 해제가 끝나면 Windows 탐색기로 결과 폴더를 엽니다.</div>
+                </div>
+                <label class="zm-check" data-key="openFolderAfterExtract">
+                  <span class="zm-check__box">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="5 12 10 17 19 7"></polyline>
+                    </svg>
+                  </span>
+                  <span></span>
+                </label>
+              </div>
+            </div>
+            <div style="height: 1px; background: var(--zm-border-2)"></div>
+            <div class="zm-field">
+              <div class="zm-field__row">
+                <div>
+                  <div class="zm-field__label">덮어쓰기 옵션</div>
+                  <div class="zm-field__hint">동일한 이름의 파일이 있을 때 동작 방식을 선택합니다.</div>
+                </div>
+                <select class="zm-select" data-key="overwriteMode">
+                  <option value="ask">확인 후 덮어쓰기</option>
+                  <option value="always">항상 덮어쓰기</option>
+                  <option value="never">덮어쓰지 않기</option>
+                </select>
+              </div>
+            </div>
+            <div style="height: 1px; background: var(--zm-border-2)"></div>
+            <div class="zm-field">
+              <div class="zm-field__row">
+                <div>
+                  <div class="zm-field__label">해제 후 원본 ZIP 삭제</div>
+                  <div class="zm-field__hint">성공 시 원본 파일을 휴지통으로 이동합니다.</div>
+                </div>
+                <label class="zm-check" data-key="deleteZipAfterExtract">
+                  <span class="zm-check__box">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="5 12 10 17 19 7"></polyline>
+                    </svg>
+                  </span>
+                  <span></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 폴더 감시 탭 -->
+          <div class="settings-tab hidden" data-panel="watch">
+            <div class="zm-field">
+              <div class="zm-field__row">
+                <div>
+                  <div class="zm-field__label">다운로드 폴더 감시</div>
+                  <div class="zm-field__hint">경로: <code id="downloads-path">—</code></div>
+                </div>
+                <label class="zm-check" data-key="watchDownloads">
+                  <span class="zm-check__box">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="5 12 10 17 19 7"></polyline>
+                    </svg>
+                  </span>
+                  <span></span>
+                </label>
+              </div>
+            </div>
+            <div style="height: 1px; background: var(--zm-border-2)"></div>
+            <div class="zm-field">
+              <div class="zm-field__row">
+                <div>
+                  <div class="zm-field__label">자동 압축 해제</div>
+                  <div class="zm-field__hint">새 ZIP 파일이 감지되면 마지막 해제 위치로 자동 해제합니다.</div>
+                </div>
+                <label class="zm-check" data-key="autoExtract">
+                  <span class="zm-check__box">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="5 12 10 17 19 7"></polyline>
+                    </svg>
+                  </span>
+                  <span></span>
+                </label>
+              </div>
+            </div>
+            <div style="height: 1px; background: var(--zm-border-2)"></div>
+            <div>
+              <div class="zm-field__label" style="margin-bottom: 8px">추가 감시 폴더</div>
+              <div class="zm-watchlist" id="watchlist">
+                <!-- JS가 채움 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 트레이 탭 -->
+          <div class="settings-tab hidden" data-panel="tray">
+            <div class="zm-field">
+              <div class="zm-field__row">
+                <div>
+                  <div class="zm-field__label">트레이로 최소화</div>
+                  <div class="zm-field__hint">창 닫기 시 종료하지 않고 시스템 트레이로 숨깁니다.</div>
+                </div>
+                <label class="zm-check" data-key="minimizeToTray">
+                  <span class="zm-check__box">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="5 12 10 17 19 7"></polyline>
+                    </svg>
+                  </span>
+                  <span></span>
+                </label>
+              </div>
+            </div>
+            <div style="height: 1px; background: var(--zm-border-2)"></div>
+            <div class="zm-field">
+              <div class="zm-field__row">
+                <div>
+                  <div class="zm-field__label">시작 시 트레이로 시작</div>
+                  <div class="zm-field__hint">앱 시작과 함께 백그라운드에서 실행합니다.</div>
+                </div>
+                <label class="zm-check" data-key="startMinimized">
+                  <span class="zm-check__box">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="5 12 10 17 19 7"></polyline>
+                    </svg>
+                  </span>
+                  <span></span>
+                </label>
+              </div>
+            </div>
+            <div style="height: 1px; background: var(--zm-border-2)"></div>
+            <div class="zm-field">
+              <div class="zm-field__row">
+                <div>
+                  <div class="zm-field__label">알림 표시</div>
+                  <div class="zm-field__hint">새 ZIP 감지 및 해제 완료 시 시스템 알림을 보냅니다.</div>
+                </div>
+                <label class="zm-check" data-key="showNotifications">
+                  <span class="zm-check__box">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="5 12 10 17 19 7"></polyline>
+                    </svg>
+                  </span>
+                  <span></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="zm-modal__footer">
+          <div class="zm-btn" style="background: var(--zm-bg-1); border: 1px solid var(--zm-border-1)" id="settings-cancel">취소</div>
+          <div class="zm-btn zm-btn--primary" id="settings-save">저장</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 최근 해제 위치 드롭다운 -->
+    <div class="zm-dropdown hidden" id="target-dropdown">
+      <div class="zm-dropdown__header">최근 해제 위치</div>
+      <div class="zm-dropdown__list" id="target-dropdown-list"></div>
+      <div class="zm-dropdown__divider"></div>
+      <div class="zm-dropdown__item zm-dropdown__item--action" id="target-dropdown-pick">
+        <span class="zm-dropdown__item-icon" id="target-dropdown-pick-icon"></span>
+        <span>다른 폴더 선택…</span>
+      </div>
+    </div>
+
+    <!-- 토스트 컨테이너 -->
+    <div class="zm-toast-container" id="toast-container"></div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
